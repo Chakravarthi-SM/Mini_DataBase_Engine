@@ -1,0 +1,10 @@
+# ninja log v7
+32	975	8089030379638936	CMakeFiles/minidb_cli.dir/src/main.cpp.obj	9a584c9208bda2c6
+42	1256	8089030379734228	CMakeFiles/minidb_tests.dir/tests/test_main.cpp.obj	b54e6e37faaa0fac
+3	1393	8089030379338791	CMakeFiles/minidb.dir/src/database.cpp.obj	d441bda76e4af6bd
+11	1700	8089030379418777	CMakeFiles/minidb.dir/src/table.cpp.obj	7d9d8ad91feee2fb
+24	1716	8089030379548828	CMakeFiles/minidb.dir/src/storage.cpp.obj	5abee630dfb2bae5
+56	2597	8090121466744804	CMakeFiles/minidb.dir/src/parser.cpp.obj	58821c65b6f46ec2
+2599	3533	8090121492180922	libminidb.a	5588bc2c706eba71
+3534	4619	8090121501519940	minidb_cli.exe	344f5eb5a9cb5a00
+3551	4637	8090121501695133	minidb_tests.exe	a43d8c59e85ac722

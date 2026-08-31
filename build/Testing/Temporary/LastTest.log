@@ -1,0 +1,19 @@
+Start testing: Aug 22 14:33 India Standard Time
+----------------------------------------------------------
+1/1 Testing: MiniDBTests
+1/1 Test: MiniDBTests
+Command: "C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_tests.exe"
+Directory: C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build
+"MiniDBTests" start time: Aug 22 14:33 India Standard Time
+Output:
+----------------------------------------------------------
+All MiniDB tests passed.
+<end of output>
+Test time =   0.32 sec
+----------------------------------------------------------
+Test Passed.
+"MiniDBTests" end time: Aug 22 14:33 India Standard Time
+"MiniDBTests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Aug 22 14:33 India Standard Time

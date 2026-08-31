@@ -1,0 +1,79 @@
+{
+	"configurations" : 
+	[
+		{
+			"abstractTargets" : [],
+			"directories" : 
+			[
+				{
+					"build" : ".",
+					"jsonFile" : "directory-.-Debug-b5805d5c08fd3d92def4.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.16"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "MiniDatabaseEngine",
+					"targetIndexes" : 
+					[
+						0,
+						1,
+						2
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 0,
+					"id" : "minidb::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-minidb-Debug-14158e8aac68531b9fb7.json",
+					"name" : "minidb",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "minidb_cli::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-minidb_cli-Debug-fcaa94088e18e06cefd4.json",
+					"name" : "minidb_cli",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "minidb_tests::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-minidb_tests-Debug-0a388721fea0a0e3fb8a.json",
+					"name" : "minidb_tests",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build",
+		"source" : "C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 11
+	}
+}

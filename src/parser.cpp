@@ -1,210 +1,822 @@
+
 #include "db/parser.hpp"
 
 #include <cctype>
+#include <cstdint>
+#include <limits>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
+
+using namespace std;
 
 namespace db {
 namespace {
 
-std::string upper(std::string s) {
-    for (char& c : s) c = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
-    return s;
+// ============================================================
+// Token Representation
+// ============================================================
+
+struct Token {
+    string text;
+    bool quoted = false;
+};
+
+
+// ============================================================
+// Utility Functions
+// ============================================================
+
+string upper(string value) {
+
+    for (char& c : value) {
+        c = static_cast<char>(
+            toupper(static_cast<unsigned char>(c))
+        );
+    }
+
+    return value;
 }
 
-std::vector<std::string> tokenize(const std::string& input) {
-    std::vector<std::string> tokens;
-    std::string current;
-    bool quoted = false;
 
-    auto flush = [&] {
-        if (!current.empty()) {
-            tokens.push_back(current);
+bool isSymbol(char c) {
+
+    return c == '(' ||
+           c == ')' ||
+           c == ',' ||
+           c == ';' ||
+           c == '=' ||
+           c == '<' ||
+           c == '>' ||
+           c == '!';
+}
+
+
+// ============================================================
+// Tokenizer
+// ============================================================
+
+vector<Token> tokenize(const string& input) {
+
+    vector<Token> tokens;
+
+    string current;
+
+    bool insideQuote = false;
+    bool currentQuoted = false;
+
+    auto flush = [&]() {
+
+        if (!current.empty() || currentQuoted) {
+
+            tokens.push_back({
+                current,
+                currentQuoted
+            });
+
             current.clear();
+            currentQuoted = false;
         }
     };
 
-    for (char c : input) {
+    for (size_t i = 0; i < input.size(); ++i) {
+
+        const char c = input[i];
+
+        // Handle quoted strings.
         if (c == '\'') {
-            quoted = !quoted;
-            if (!quoted) flush();
-        } else if (quoted) {
-            current += c;
-        } else if (std::isspace(static_cast<unsigned char>(c))) {
-            flush();
-        } else if (c == '(' || c == ')' || c == ',' || c == ';' ||
-                   c == '=' || c == '<' || c == '>') {
-            flush();
-            tokens.emplace_back(1, c);
-        } else {
-            current += c;
+
+            if (insideQuote) {
+
+                // SQL escaped quote: ''
+                if (i + 1 < input.size() &&
+                    input[i + 1] == '\'') {
+
+                    current += '\'';
+                    ++i;
+                }
+                else {
+
+                    insideQuote = false;
+                    flush();
+                }
+            }
+            else {
+
+                flush();
+
+                insideQuote = true;
+                currentQuoted = true;
+            }
+
+            continue;
         }
+
+        if (insideQuote) {
+
+            current += c;
+            continue;
+        }
+
+        // Ignore SQL single-line comments.
+        if (c == '-' &&
+            i + 1 < input.size() &&
+            input[i + 1] == '-') {
+
+            flush();
+            break;
+        }
+
+        if (isspace(static_cast<unsigned char>(c))) {
+
+            flush();
+            continue;
+        }
+
+        // Handle punctuation and comparison operators.
+        if (isSymbol(c)) {
+
+            flush();
+
+            string symbol(1, c);
+
+            if (i + 1 < input.size()) {
+
+                const char next = input[i + 1];
+
+                if ((c == '<' || c == '>' || c == '!') &&
+                    next == '=') {
+
+                    symbol += next;
+                    ++i;
+                }
+            }
+
+            if (symbol == "!") {
+                throw runtime_error(
+                    "Invalid operator '!'. Use '!=' for not equal."
+                );
+            }
+
+            tokens.push_back({
+                symbol,
+                false
+            });
+
+            continue;
+        }
+
+        current += c;
     }
+
+    if (insideQuote) {
+
+        throw runtime_error(
+            "Unterminated string literal"
+        );
+    }
+
     flush();
+
     return tokens;
 }
 
-void expect(const std::vector<std::string>& t, std::size_t& i,
-            const std::string& expected) {
-    if (i >= t.size() || upper(t[i]) != upper(expected))
-        throw std::runtime_error("Expected: " + expected);
-    ++i;
+
+// ============================================================
+// Token Matching
+// ============================================================
+
+bool isKeyword(
+    const vector<Token>& tokens,
+    size_t index,
+    const string& keyword
+) {
+
+    return index < tokens.size() &&
+           !tokens[index].quoted &&
+           upper(tokens[index].text) == keyword;
 }
 
-DataType parseType(const std::string& s) {
-    const auto t = upper(s);
-    if (t == "INT") return DataType::Int;
-    if (t == "DOUBLE") return DataType::Double;
-    if (t == "BOOL") return DataType::Bool;
-    if (t == "TEXT") return DataType::Text;
-    throw std::runtime_error("Unknown type: " + s);
-}
 
-Value parseValue(const std::string& s) {
-    const auto t = upper(s);
-    if (t == "TRUE") return true;
-    if (t == "FALSE") return false;
+void expect(
+    const vector<Token>& tokens,
+    size_t& index,
+    const string& expected
+) {
 
-    try {
-        std::size_t used = 0;
-        auto n = std::stoll(s, &used);
-        if (used == s.size()) return static_cast<int64_t>(n);
-    } catch (...) {}
+    if (index >= tokens.size() ||
+        tokens[index].quoted ||
+        upper(tokens[index].text) != upper(expected)) {
 
-    try {
-        std::size_t used = 0;
-        auto d = std::stod(s, &used);
-        if (used == s.size()) return d;
-    } catch (...) {}
-
-    return s;
-}
-
-Condition parseCondition(const std::vector<std::string>& t, std::size_t& i) {
-    if (i + 2 >= t.size()) throw std::runtime_error("Invalid WHERE clause");
-
-    Condition c;
-    c.column = t[i++];
-    c.op = t[i++];
-
-    if ((c.op == "<" || c.op == ">") && i < t.size() && t[i] == "=") {
-        c.op += '=';
-        ++i;
+        throw runtime_error(
+            "Expected: " + expected
+        );
     }
 
-    c.value = parseValue(t[i++]);
-    return c;
+    ++index;
+}
+
+
+string expectIdentifier(
+    const vector<Token>& tokens,
+    size_t& index,
+    const string& description
+) {
+
+    if (index >= tokens.size()) {
+
+        throw runtime_error(
+            "Missing " + description
+        );
+    }
+
+    const Token& token = tokens[index];
+
+    if (token.quoted ||
+        token.text.empty() ||
+        isSymbol(token.text[0])) {
+
+        throw runtime_error(
+            "Invalid " + description
+        );
+    }
+
+    ++index;
+
+    return token.text;
+}
+
+
+void expectEnd(
+    const vector<Token>& tokens,
+    size_t index
+) {
+
+    if (index != tokens.size()) {
+
+        throw runtime_error(
+            "Unexpected token: " + tokens[index].text
+        );
+    }
+}
+
+
+// ============================================================
+// Data Type Parsing
+// ============================================================
+
+DataType parseType(const string& value) {
+
+    const string type = upper(value);
+
+    if (type == "INT") {
+        return DataType::Int;
+    }
+
+    if (type == "DOUBLE") {
+        return DataType::Double;
+    }
+
+    if (type == "BOOL") {
+        return DataType::Bool;
+    }
+
+    if (type == "TEXT") {
+        return DataType::Text;
+    }
+
+    throw runtime_error(
+        "Unknown data type: " + value
+    );
+}
+
+
+// ============================================================
+// Value Parsing
+// ============================================================
+
+Value parseValue(const Token& token) {
+
+    const string& value = token.text;
+
+    // Quoted values must always remain strings.
+    if (token.quoted) {
+        return value;
+    }
+
+    const string normalized = upper(value);
+
+    if (normalized == "TRUE") {
+        return true;
+    }
+
+    if (normalized == "FALSE") {
+        return false;
+    }
+
+    // Try integer conversion.
+    try {
+
+        size_t used = 0;
+
+        const long long number = stoll(value, &used);
+
+        if (used == value.size()) {
+            return static_cast<int64_t>(number);
+        }
+    }
+    catch (const invalid_argument&) {
+        // Not an integer.
+    }
+    catch (const out_of_range&) {
+        throw runtime_error(
+            "Integer value is out of range: " + value
+        );
+    }
+
+    // Try floating-point conversion.
+    try {
+
+        size_t used = 0;
+
+        const double number = stod(value, &used);
+
+        if (used == value.size()) {
+            return number;
+        }
+    }
+    catch (const invalid_argument&) {
+        // Not a numeric value.
+    }
+    catch (const out_of_range&) {
+        throw runtime_error(
+            "Floating-point value is out of range: " + value
+        );
+    }
+
+    // Unquoted non-numeric values are treated as text.
+    return value;
+}
+
+
+// ============================================================
+// Condition Parsing
+// ============================================================
+
+Condition parseCondition(
+    const vector<Token>& tokens,
+    size_t& index
+) {
+
+    if (index + 2 >= tokens.size()) {
+
+        throw runtime_error(
+            "Invalid WHERE clause"
+        );
+    }
+
+    Condition condition;
+
+    condition.column = expectIdentifier(
+        tokens,
+        index,
+        "condition column"
+    );
+
+    if (index >= tokens.size()) {
+
+        throw runtime_error(
+            "Missing comparison operator"
+        );
+    }
+
+    const string op = tokens[index].text;
+
+    if (tokens[index].quoted ||
+        (op != "=" &&
+         op != "!=" &&
+         op != "<" &&
+         op != ">" &&
+         op != "<=" &&
+         op != ">=")) {
+
+        throw runtime_error(
+            "Invalid comparison operator: " + op
+        );
+    }
+
+    condition.op = op;
+    ++index;
+
+    if (index >= tokens.size()) {
+
+        throw runtime_error(
+            "Missing value in WHERE clause"
+        );
+    }
+
+    condition.value = parseValue(tokens[index]);
+
+    ++index;
+
+    return condition;
+}
+
+
+// ============================================================
+// CREATE TABLE Parsing
+// ============================================================
+
+CreateTableCommand parseCreate(
+    const vector<Token>& tokens,
+    size_t& index
+) {
+
+    expect(tokens, index, "TABLE");
+
+    CreateTableCommand command;
+
+    command.name = expectIdentifier(
+        tokens,
+        index,
+        "table name"
+    );
+
+    expect(tokens, index, "(");
+
+    while (index < tokens.size() &&
+           tokens[index].text != ")") {
+
+        Column column;
+
+        column.name = expectIdentifier(
+            tokens,
+            index,
+            "column name"
+        );
+
+        if (index >= tokens.size()) {
+
+            throw runtime_error(
+                "Missing data type for column: " + column.name
+            );
+        }
+
+        if (tokens[index].quoted) {
+
+            throw runtime_error(
+                "Column data type cannot be quoted"
+            );
+        }
+
+        column.type = parseType(tokens[index].text);
+
+        ++index;
+
+        command.columns.push_back(move(column));
+
+        if (index < tokens.size() &&
+            tokens[index].text == ",") {
+
+            ++index;
+
+            if (index >= tokens.size() ||
+                tokens[index].text == ")") {
+
+                throw runtime_error(
+                    "Missing column definition after comma"
+                );
+            }
+        }
+        else if (index < tokens.size() &&
+                 tokens[index].text != ")") {
+
+            throw runtime_error(
+                "Expected ',' or ')' in CREATE TABLE"
+            );
+        }
+    }
+
+    if (command.columns.empty()) {
+
+        throw runtime_error(
+            "CREATE TABLE requires at least one column"
+        );
+    }
+
+    expect(tokens, index, ")");
+
+    expectEnd(tokens, index);
+
+    return command;
+}
+
+
+// ============================================================
+// INSERT Parsing
+// ============================================================
+
+InsertCommand parseInsert(
+    const vector<Token>& tokens,
+    size_t& index
+) {
+
+    expect(tokens, index, "INTO");
+
+    InsertCommand command;
+
+    command.table = expectIdentifier(
+        tokens,
+        index,
+        "table name"
+    );
+
+    expect(tokens, index, "VALUES");
+    expect(tokens, index, "(");
+
+    if (index < tokens.size() &&
+        tokens[index].text == ")") {
+
+        throw runtime_error(
+            "INSERT requires at least one value"
+        );
+    }
+
+    while (index < tokens.size() &&
+           tokens[index].text != ")") {
+
+        command.row.values.push_back(
+            parseValue(tokens[index])
+        );
+
+        ++index;
+
+        if (index < tokens.size() &&
+            tokens[index].text == ",") {
+
+            ++index;
+
+            if (index >= tokens.size() ||
+                tokens[index].text == ")") {
+
+                throw runtime_error(
+                    "Missing value after comma in INSERT"
+                );
+            }
+        }
+        else if (index < tokens.size() &&
+                 tokens[index].text != ")") {
+
+            throw runtime_error(
+                "Expected ',' or ')' in INSERT"
+            );
+        }
+    }
+
+    expect(tokens, index, ")");
+
+    expectEnd(tokens, index);
+
+    return command;
+}
+
+
+// ============================================================
+// SELECT Parsing
+// ============================================================
+
+SelectCommand parseSelect(
+    const vector<Token>& tokens,
+    size_t& index
+) {
+
+    SelectCommand command;
+
+    if (index >= tokens.size()) {
+
+        throw runtime_error(
+            "Missing SELECT projection"
+        );
+    }
+
+    if (tokens[index].text == "*") {
+
+        command.projection.push_back("*");
+        ++index;
+    }
+    else {
+
+        while (index < tokens.size() &&
+               !isKeyword(tokens, index, "FROM")) {
+
+            if (tokens[index].text == ",") {
+
+                ++index;
+                continue;
+            }
+
+            command.projection.push_back(
+                expectIdentifier(
+                    tokens,
+                    index,
+                    "projection column"
+                )
+            );
+        }
+    }
+
+    if (command.projection.empty()) {
+
+        throw runtime_error(
+            "SELECT requires at least one column"
+        );
+    }
+
+    expect(tokens, index, "FROM");
+
+    command.table = expectIdentifier(
+        tokens,
+        index,
+        "table name"
+    );
+
+    if (index < tokens.size()) {
+
+        expect(tokens, index, "WHERE");
+
+        command.hasCondition = true;
+
+        command.condition = parseCondition(
+            tokens,
+            index
+        );
+    }
+
+    expectEnd(tokens, index);
+
+    return command;
+}
+
+
+// ============================================================
+// UPDATE Parsing
+// ============================================================
+
+UpdateCommand parseUpdate(
+    const vector<Token>& tokens,
+    size_t& index
+) {
+
+    UpdateCommand command;
+
+    command.table = expectIdentifier(
+        tokens,
+        index,
+        "table name"
+    );
+
+    expect(tokens, index, "SET");
+
+    command.column = expectIdentifier(
+        tokens,
+        index,
+        "column name"
+    );
+
+    expect(tokens, index, "=");
+
+    if (index >= tokens.size()) {
+
+        throw runtime_error(
+            "Missing value in UPDATE statement"
+        );
+    }
+
+    command.value = parseValue(tokens[index]);
+
+    ++index;
+
+    if (index < tokens.size()) {
+
+        expect(tokens, index, "WHERE");
+
+        command.hasCondition = true;
+
+        command.condition = parseCondition(
+            tokens,
+            index
+        );
+    }
+
+    expectEnd(tokens, index);
+
+    return command;
+}
+
+
+// ============================================================
+// DELETE Parsing
+// ============================================================
+
+DeleteCommand parseDelete(
+    const vector<Token>& tokens,
+    size_t& index
+) {
+
+    DeleteCommand command;
+
+    expect(tokens, index, "FROM");
+
+    command.table = expectIdentifier(
+        tokens,
+        index,
+        "table name"
+    );
+
+    if (index < tokens.size()) {
+
+        expect(tokens, index, "WHERE");
+
+        command.hasCondition = true;
+
+        command.condition = parseCondition(
+            tokens,
+            index
+        );
+    }
+
+    expectEnd(tokens, index);
+
+    return command;
 }
 
 } // namespace
 
-Command parseCommand(const std::string& input) {
-    auto t = tokenize(input);
-    if (!t.empty() && t.back() == ";") t.pop_back();
-    if (t.empty()) throw std::runtime_error("Empty command");
 
-    std::size_t i = 0;
-    const auto command = upper(t[i++]);
+// ============================================================
+// Main Command Parser
+// ============================================================
 
-    if (command == "CREATE") {
-        expect(t, i, "TABLE");
-        if (i >= t.size()) throw std::runtime_error("Missing table name");
+Command parseCommand(const string& input) {
 
-        CreateTableCommand c;
-        c.name = t[i++];
-        expect(t, i, "(");
+    vector<Token> tokens = tokenize(input);
 
-        while (i < t.size()) {
-            if (t[i] == ")") break;
-            Column column{t[i++], parseType(t[i++])};
-            c.columns.push_back(std::move(column));
-            if (i < t.size() && t[i] == ",") ++i;
-        }
+    // Remove one optional trailing semicolon.
+    if (!tokens.empty() &&
+        tokens.back().text == ";" &&
+        !tokens.back().quoted) {
 
-        expect(t, i, ")");
-        return c;
+        tokens.pop_back();
     }
 
-    if (command == "INSERT") {
-        expect(t, i, "INTO");
-        if (i >= t.size()) throw std::runtime_error("Missing table name");
+    if (tokens.empty()) {
 
-        InsertCommand c;
-        c.table = t[i++];
-        expect(t, i, "VALUES");
-        expect(t, i, "(");
-
-        while (i < t.size() && t[i] != ")") {
-            c.row.values.push_back(parseValue(t[i++]));
-            if (i < t.size() && t[i] == ",") ++i;
-        }
-
-        expect(t, i, ")");
-        return c;
+        throw runtime_error(
+            "Empty command"
+        );
     }
 
-    if (command == "SELECT") {
-        SelectCommand c;
+    size_t index = 0;
 
-        if (i >= t.size()) throw std::runtime_error("Missing projection");
-        if (t[i] == "*") {
-            c.projection.push_back("*");
-            ++i;
-        } else {
-            while (i < t.size() && upper(t[i]) != "FROM") {
-                if (t[i] != ",") c.projection.push_back(t[i]);
-                ++i;
-            }
-        }
+    if (isKeyword(tokens, index, "CREATE")) {
 
-        expect(t, i, "FROM");
-        if (i >= t.size()) throw std::runtime_error("Missing table name");
-        c.table = t[i++];
+        ++index;
 
-        if (i < t.size()) {
-            expect(t, i, "WHERE");
-            c.hasCondition = true;
-            c.condition = parseCondition(t, i);
-        }
-        return c;
+        return parseCreate(tokens, index);
     }
 
-    if (command == "UPDATE") {
-        UpdateCommand c;
-        if (i >= t.size()) throw std::runtime_error("Missing table name");
-        c.table = t[i++];
+    if (isKeyword(tokens, index, "INSERT")) {
 
-        expect(t, i, "SET");
-        if (i + 2 >= t.size()) throw std::runtime_error("Invalid SET clause");
+        ++index;
 
-        c.column = t[i++];
-        expect(t, i, "=");
-        c.value = parseValue(t[i++]);
-
-        if (i < t.size()) {
-            expect(t, i, "WHERE");
-            c.hasCondition = true;
-            c.condition = parseCondition(t, i);
-        }
-        return c;
+        return parseInsert(tokens, index);
     }
 
-    if (command == "DELETE") {
-        DeleteCommand c;
-        expect(t, i, "FROM");
-        if (i >= t.size()) throw std::runtime_error("Missing table name");
-        c.table = t[i++];
+    if (isKeyword(tokens, index, "SELECT")) {
 
-        if (i < t.size()) {
-            expect(t, i, "WHERE");
-            c.hasCondition = true;
-            c.condition = parseCondition(t, i);
-        }
-        return c;
+        ++index;
+
+        return parseSelect(tokens, index);
     }
 
-    throw std::runtime_error("Unsupported command: " + command);
+    if (isKeyword(tokens, index, "UPDATE")) {
+
+        ++index;
+
+        return parseUpdate(tokens, index);
+    }
+
+    if (isKeyword(tokens, index, "DELETE")) {
+
+        ++index;
+
+        return parseDelete(tokens, index);
+    }
+
+    throw runtime_error(
+        "Unsupported command: " + tokens[0].text
+    );
 }
 
 } // namespace db

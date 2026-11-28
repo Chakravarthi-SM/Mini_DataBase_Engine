@@ -1,6 +1,11 @@
-C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb.dir
-C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_cli.dir
-C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_tests.dir
-C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/test.dir
-C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/edit_cache.dir
-C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/rebuild_cache.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_core.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_tests.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_bptree_tests.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_buffer_pool_tests.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_disk_manager_tests.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_storage_tests.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/minidb_stress_tests.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/test.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/edit_cache.dir
+D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/CMakeFiles/rebuild_cache.dir

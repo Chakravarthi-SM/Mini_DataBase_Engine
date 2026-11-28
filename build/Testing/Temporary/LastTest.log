@@ -1,19 +1,193 @@
-Start testing: Aug 22 14:33 India Standard Time
+Start testing: Nov 20 19:21 India Standard Time
 ----------------------------------------------------------
-1/1 Testing: MiniDBTests
-1/1 Test: MiniDBTests
-Command: "C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_tests.exe"
-Directory: C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build
-"MiniDBTests" start time: Aug 22 14:33 India Standard Time
+1/6 Testing: MiniDBTests
+1/6 Test: MiniDBTests
+Command: "D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_tests.exe"
+Directory: D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build
+"MiniDBTests" start time: Nov 20 19:21 India Standard Time
 Output:
 ----------------------------------------------------------
-All MiniDB tests passed.
+========================================
+       MiniDB Automated Test Suite      
+========================================
+
+[PASS] CREATE TABLE and INSERT
+[PASS] Multiple Records and Projection
+[PASS] WHERE Condition
+[PASS] UPDATE
+[PASS] DELETE
+[PASS] Invalid SQL Operations
+[PASS] Persistence Across Restart
+[PASS] B+ Tree Insertion and Search
+[PASS] B+ Tree Duplicate Key
+[PASS] B+ Tree Range Search
+[PASS] B+ Tree Deletion
+[PASS] B+ Tree Clear
+
+========================================
+       ALL TESTS PASSED SUCCESSFULLY    
+========================================
 <end of output>
-Test time =   0.32 sec
+Test time =   0.17 sec
 ----------------------------------------------------------
 Test Passed.
-"MiniDBTests" end time: Aug 22 14:33 India Standard Time
+"MiniDBTests" end time: Nov 20 19:21 India Standard Time
 "MiniDBTests" time elapsed: 00:00:00
 ----------------------------------------------------------
 
-End testing: Aug 22 14:33 India Standard Time
+2/6 Testing: BPlusTreeTests
+2/6 Test: BPlusTreeTests
+Command: "D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_bptree_tests.exe"
+Directory: D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build
+"BPlusTreeTests" start time: Nov 20 19:21 India Standard Time
+Output:
+----------------------------------------------------------
+
+Running B+ Tree Tests...
+
+[PASS] Empty Tree
+[PASS] Insertion and Search
+[PASS] Duplicate Keys
+[PASS] Range Search
+[PASS] Deletion
+[PASS] Clear Tree
+[PASS] Large Dataset Insertion and Search
+[PASS] Reverse-order Insertion
+
+All B+ Tree tests passed!
+<end of output>
+Test time =   0.05 sec
+----------------------------------------------------------
+Test Passed.
+"BPlusTreeTests" end time: Nov 20 19:21 India Standard Time
+"BPlusTreeTests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/6 Testing: BufferPoolTests
+3/6 Test: BufferPoolTests
+Command: "D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_buffer_pool_tests.exe"
+Directory: D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build
+"BufferPoolTests" start time: Nov 20 19:21 India Standard Time
+Output:
+----------------------------------------------------------
+
+Running Buffer Pool Tests...
+
+[PASS] Pool Initialization
+[PASS] Invalid Pool Size
+[PASS] New Page Creation
+[PASS] Fetch Existing Page
+[PASS] Invalid Page Fetch
+[PASS] Buffer Pool Capacity
+[PASS] LRU Replacement
+[PASS] Delete Pinned and Unpinned Page
+[PASS] Dirty Page Flush
+[PASS] PageGuard Move Semantics
+
+All Buffer Pool tests passed!
+<end of output>
+Test time =   0.08 sec
+----------------------------------------------------------
+Test Passed.
+"BufferPoolTests" end time: Nov 20 19:21 India Standard Time
+"BufferPoolTests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/6 Testing: DiskManagerTests
+4/6 Test: DiskManagerTests
+Command: "D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_disk_manager_tests.exe"
+Directory: D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build
+"DiskManagerTests" start time: Nov 20 19:21 India Standard Time
+Output:
+----------------------------------------------------------
+
+Running Disk Manager Tests...
+
+[PASS] Disk Manager Initialization
+[PASS] Invalid File Path
+[PASS] Page Allocation
+[PASS] Zero Initialized Page
+[PASS] Write and Read Page
+[PASS] Read Invalid Page
+[PASS] Write Unallocated Page
+[PASS] Persistence After Reopening
+[PASS] Multiple Independent Pages
+[PASS] Invalid File Alignment
+
+All Disk Manager tests passed!
+<end of output>
+Test time =   0.11 sec
+----------------------------------------------------------
+Test Passed.
+"DiskManagerTests" end time: Nov 20 19:21 India Standard Time
+"DiskManagerTests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/6 Testing: StorageManagerTests
+5/6 Test: StorageManagerTests
+Command: "D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_storage_tests.exe"
+Directory: D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build
+"StorageManagerTests" start time: Nov 20 19:21 India Standard Time
+Output:
+----------------------------------------------------------
+
+Running Storage Manager Tests...
+
+[PASS] Storage Manager Initialization
+[PASS] Insert Record
+[PASS] Read Record
+[PASS] Serialization of All Data Types
+[PASS] Update Record
+[PASS] Larger Record Update Rejection
+[PASS] Delete Record
+[PASS] Scan Records
+[PASS] Invalid Record IDs
+[PASS] Multiple Heap Page Allocation
+[PASS] Persistence After Reopening
+[PASS] Flush and Buffer Pool Integration
+
+All Storage Manager tests passed!
+<end of output>
+Test time =   0.22 sec
+----------------------------------------------------------
+Test Passed.
+"StorageManagerTests" end time: Nov 20 19:21 India Standard Time
+"StorageManagerTests" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/6 Testing: StressTests
+6/6 Test: StressTests
+Command: "D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/minidb_stress_tests.exe"
+Directory: D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build
+"StressTests" start time: Nov 20 19:21 India Standard Time
+Output:
+----------------------------------------------------------
+========================================
+        MiniDB Stress Test Suite        
+========================================
+
+[PASS] Insert 1,000 records
+[PASS] Insert 10,000 records
+[PASS] Read different record positions
+[PASS] Repeated UPDATE operations
+[PASS] Repeated DELETE operations
+[PASS] Empty string values
+[PASS] Long string values
+[PASS] Multiple database reopen cycles
+[PASS] Large dataset persistence
+[PASS] Small buffer pool stress
+[PASS] Invalid SQL statements
+[PASS] Mixed INSERT/UPDATE/DELETE operations
+
+========================================
+       ALL STRESS TESTS PASSED          
+========================================
+<end of output>
+Test time =  97.48 sec
+----------------------------------------------------------
+Test Passed.
+"StressTests" end time: Nov 20 19:22 India Standard Time
+"StressTests" time elapsed: 00:01:37
+----------------------------------------------------------
+
+End testing: Nov 20 19:22 India Standard Time

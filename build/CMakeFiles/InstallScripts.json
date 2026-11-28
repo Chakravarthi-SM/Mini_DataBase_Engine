@@ -1,7 +1,7 @@
 {
 	"InstallScripts" : 
 	[
-		"C:/Personal_Desktop/projects/MiniDatabaseEngine/MiniDatabaseEngine/build/cmake_install.cmake"
+		"D:/Projects/MiniDatabaseEngine/MiniDatabaseEngine/build/cmake_install.cmake"
 	],
 	"Parallel" : false
 }

@@ -1,2 +1,7 @@
-MiniDBTests 2 0.16111
+MiniDBTests 2 0.0830647
+BPlusTreeTests 2 0.0264639
+BufferPoolTests 2 0.0411482
+DiskManagerTests 2 0.0552129
+StorageManagerTests 2 0.107587
+StressTests 2 48.7394
 ---

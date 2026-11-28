@@ -1,0 +1,2 @@
+C:\msys64\ucrt64\bin\ar.exe qc libminidb_core.a CMakeFiles/minidb_core.dir/src/database.cpp.obj CMakeFiles/minidb_core.dir/src/parser.cpp.obj CMakeFiles/minidb_core.dir/src/table.cpp.obj CMakeFiles/minidb_core.dir/src/storage.cpp.obj CMakeFiles/minidb_core.dir/src/page.cpp.obj CMakeFiles/minidb_core.dir/src/disk_manager.cpp.obj CMakeFiles/minidb_core.dir/src/buffer_pool.cpp.obj CMakeFiles/minidb_core.dir/src/bptree.cpp.obj
+C:\msys64\ucrt64\bin\ranlib.exe libminidb_core.a

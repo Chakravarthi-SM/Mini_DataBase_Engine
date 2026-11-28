@@ -1,58 +1,236 @@
+
 #include "db/database.hpp"
 
+#include <cctype>
+#include <exception>
 #include <iostream>
 #include <string>
-#include <type_traits>
+
+using namespace std;
 
 namespace {
 
-std::string valueToString(const db::Value& value) {
-    return std::visit([](const auto& item) -> std::string {
-        using T = std::decay_t<decltype(item)>;
+// ============================================================
+// Check Whether SQL Statement Is Complete
+// ============================================================
 
-        if constexpr (std::is_same_v<T, std::string>)
-            return item;
-        else if constexpr (std::is_same_v<T, bool>)
-            return item ? "true" : "false";
-        else
-            return std::to_string(item);
-    }, value);
+bool isStatementComplete(const string& sql) {
+
+    bool insideSingleQuote = false;
+    bool insideDoubleQuote = false;
+    bool insideLineComment = false;
+
+    for (size_t i = 0; i < sql.size(); ++i) {
+
+        const char current = sql[i];
+
+        // Handle SQL line comments.
+        if (insideLineComment) {
+
+            if (current == '\n') {
+                insideLineComment = false;
+            }
+
+            continue;
+        }
+
+        // Ignore comment markers inside quoted strings.
+        if (!insideSingleQuote && !insideDoubleQuote) {
+
+            if (
+                current == '-' &&
+                i + 1 < sql.size() &&
+                sql[i + 1] == '-'
+            ) {
+
+                insideLineComment = true;
+                ++i;
+
+                continue;
+            }
+        }
+
+        // Handle single-quoted strings.
+        if (!insideDoubleQuote && current == '\'') {
+
+            if (
+                insideSingleQuote &&
+                i + 1 < sql.size() &&
+                sql[i + 1] == '\''
+            ) {
+
+                // SQL escaped single quote: ''
+                ++i;
+                continue;
+            }
+
+            insideSingleQuote = !insideSingleQuote;
+
+            continue;
+        }
+
+        // Handle double-quoted strings.
+        if (!insideSingleQuote && current == '"') {
+
+            insideDoubleQuote = !insideDoubleQuote;
+
+            continue;
+        }
+
+        // A semicolon outside quotes completes the statement.
+        if (
+            current == ';' &&
+            !insideSingleQuote &&
+            !insideDoubleQuote
+        ) {
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+// ============================================================
+// Normalize Command for EXIT / QUIT
+// ============================================================
+
+string normalizeCommand(const string& command) {
+
+    size_t start = command.find_first_not_of(" \t\r\n");
+
+    if (start == string::npos) {
+        return "";
+    }
+
+    size_t end = command.find_last_not_of(" \t\r\n");
+
+    string result = command.substr(
+        start,
+        end - start + 1
+    );
+
+    for (char& c : result) {
+
+        c = static_cast<char>(
+            toupper(static_cast<unsigned char>(c))
+        );
+    }
+
+    return result;
+}
+
+
+// ============================================================
+// Check Exit Command
+// ============================================================
+
+bool isExitCommand(const string& command) {
+
+    const string normalized =
+        normalizeCommand(command);
+
+    return normalized == "EXIT" ||
+           normalized == "QUIT" ||
+           normalized == "EXIT;" ||
+           normalized == "QUIT;";
 }
 
 } // namespace
 
+
+// ============================================================
+// Main Function
+// ============================================================
+
 int main() {
-    db::Database database("minidb.data");
 
-    std::cout << "MiniDB - C++17 Mini Database Engine\n";
-    std::cout << "Type EXIT to quit.\n\n";
+    cout << "========================================\n";
+    cout << "          MiniDB Database Engine        \n";
+    cout << "========================================\n";
 
-    std::string line;
-    while (std::cout << "MiniDB> " && std::getline(std::cin, line)) {
-        if (line == "EXIT" || line == "exit") break;
+    try {
 
-        try {
-            const auto result = database.execute(line);
+        // Initialize database.
+        // Persistent data is stored in minidb.db.
+        db::Database database("minidb.db");
 
-            if (!result.rows.empty()) {
-                for (std::size_t i = 0; i < result.columns.size(); ++i) {
-                    if (i) std::cout << " | ";
-                    std::cout << result.columns[i];
-                }
-                std::cout << '\n';
+        cout << "\nDatabase initialized successfully.\n";
 
-                for (const auto& row : result.rows) {
-                    for (std::size_t i = 0; i < row.values.size(); ++i) {
-                        if (i) std::cout << " | ";
-                        std::cout << valueToString(row.values[i]);
-                    }
-                    std::cout << '\n';
-                }
+        cout << "Enter SQL commands to execute queries.\n";
+        cout << "End each SQL statement with a semicolon (;).\n";
+        cout << "Type EXIT or QUIT to close MiniDB.\n";
+
+        cout << "\n";
+
+        string sql;
+        string line;
+
+        bool running = true;
+
+        while (running) {
+
+            // Display the appropriate prompt.
+            if (sql.empty()) {
+                cout << "MiniDB> ";
+            }
+            else {
+                cout << "      -> ";
             }
 
-            std::cout << result.message << '\n';
-        } catch (const std::exception& e) {
-            std::cout << "Error: " << e.what() << '\n';
+            if (!getline(cin, line)) {
+                break;
+            }
+
+            // Ignore empty lines when no statement is pending.
+            if (sql.empty() && line.find_first_not_of(" \t\r\n") == string::npos) {
+                continue;
+            }
+
+            // Allow EXIT and QUIT when no SQL is pending.
+            if (sql.empty() && isExitCommand(line)) {
+                break;
+            }
+
+            // Append the latest input line.
+            sql += line;
+            sql += '\n';
+
+            // Wait until the SQL statement is complete.
+            if (!isStatementComplete(sql)) {
+                continue;
+            }
+
+            // Execute the completed statement.
+            const string result = database.execute(sql);
+
+            cout << "\n" << result << "\n\n";
+
+            // Clear the statement buffer.
+            sql.clear();
         }
+
+        // Handle unfinished input at EOF.
+        if (!sql.empty()) {
+
+            cout << "\nIncomplete SQL statement. "
+                 << "Expected a terminating semicolon.\n";
+        }
+
+        // Persist database state before shutdown.
+        database.flush();
+
+        cout << "\nDatabase closed successfully.\n";
     }
+    catch (const exception& error) {
+
+        cerr << "\nFatal Error: "
+             << error.what()
+             << '\n';
+
+        return 1;
+    }
+
+    return 0;
 }
